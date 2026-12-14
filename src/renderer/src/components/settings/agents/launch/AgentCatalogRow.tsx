@@ -66,6 +66,8 @@ export type AgentCatalogRowProps = {
   /** The text a terminal launch gets, when it differs from the editable Arguments. */
   launchArgs?: string
   environmentEditor?: React.ReactNode
+  /** Custom endpoint, port and API key for this agent. */
+  endpointEditor?: React.ReactNode
   /** Whether new sessions open as a chat or the CLI; absent where this computer offers no choice. */
   opensAs?: AgentOpensAs
   /** Leaves room for the Chat | CLI choice on rows without it, so columns line up. */
@@ -101,6 +103,7 @@ export function AgentCatalogRow({
   sessionSourceHome,
   environmentNames,
   environmentEditor,
+  endpointEditor,
   launchChoiceEditor,
   permission,
   permissionChoice,
@@ -374,6 +377,7 @@ export function AgentCatalogRow({
                   />
                 )}
               </div>
+              {endpointEditor ? <div className="mt-2">{endpointEditor}</div> : null}
               {environmentEditor ?? (
                 <div className="mt-2">
                   <AgentDefaultEnvInput

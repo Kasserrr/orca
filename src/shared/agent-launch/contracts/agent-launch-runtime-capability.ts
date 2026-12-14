@@ -56,6 +56,10 @@ export const AGENT_LAUNCH_NATIVE_CHAT_PERMISSIONS_CAPABILITY =
 // `user-arguments` and publishes `agentPermission`. Older hosts keep the permission in the text.
 export const AGENT_LAUNCH_PERMISSION_CHOICE_CAPABILITY = 'settings.agent-permission.v1' as const
 
+// Host stores a custom endpoint/key per agent and accepts the `endpoint` mutation; older hosts
+// reject it, and never read `agentEndpoints`.
+export const AGENT_LAUNCH_ENDPOINT_CAPABILITY = 'settings.agent-launch.endpoint.v1' as const
+
 // Host accepts `seed-permission`, applied only while the host is still at the product default.
 export const AGENT_LAUNCH_PERMISSION_SEED_CAPABILITY = 'settings.agent-permission.seed.v1' as const
 
@@ -91,6 +95,7 @@ export const AGENT_LAUNCH_RUNTIME_CAPABILITIES = [
   AGENT_LAUNCH_AUTO_PERMISSIONS_CAPABILITY,
   AGENT_LAUNCH_NATIVE_CHAT_PERMISSIONS_CAPABILITY,
   AGENT_LAUNCH_PERMISSION_CHOICE_CAPABILITY,
+  AGENT_LAUNCH_ENDPOINT_CAPABILITY,
   AGENT_LAUNCH_PERMISSION_SEED_CAPABILITY,
   AGENT_LAUNCH_RUNTIME_CAPABILITY,
   AGENT_LAUNCH_REPLAY_RUNTIME_CAPABILITY,

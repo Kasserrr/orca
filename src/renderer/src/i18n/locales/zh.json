@@ -658,7 +658,27 @@
       "reasoningEffort": "推理强度",
       "search": {
         "duration": "持续时间"
-      }
+      },
+      "endpointTitle": "自定义端点与 API Key",
+      "endpointHint": "让 {{agent}} 连接代理、网关或兼容服务。只填端口时指向 http://127.0.0.1。",
+      "endpointPreview": "启动时将使用 {{url}}",
+      "endpointUrl": "{{agent}} 端点 URL",
+      "endpointUrlInvalid": "请输入 http:// 或 https:// 开头的 URL，例如 https://api.example.com/v1。",
+      "endpointPort": "{{agent}} 端口",
+      "endpointPortPlaceholder": "端口",
+      "endpointPortInvalid": "端口是 1 到 65535 的整数。",
+      "endpointApiKey": "{{agent}} API Key",
+      "endpointApiKeySaved": "已保存的 Key · 输入以替换",
+      "endpointApiKeyNew": "API Key",
+      "endpointApiKeyRemove": "删除 Key",
+      "endpointApiKeyNeedsName": "保存前请先填写该 Key 所用的变量名。",
+      "endpointNames": "环境变量名",
+      "endpointUrlVar": "端点变量名",
+      "endpointKeyVar": "API Key 变量名",
+      "endpointNameInvalid": "只能使用字母、数字和下划线，且以字母或下划线开头。",
+      "endpointNamesHint": "清空名称即回退到该智能体的默认值；若网关读取其他变量，可在此修改。",
+      "endpointConflicts": "“环境”中也设置了 {{names}}，将以那里的值为准。",
+      "endpointUrlNeedsName": "保存前请先填写该端点所用的变量名。"
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "符号链接",

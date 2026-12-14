@@ -256,6 +256,7 @@ export function buildDefaultSettings(args: {
     agentDefaultArgs: {},
     agentLaunchChoices: {},
     agentDefaultEnv: {},
+    agentEndpoints: {},
     agentYoloDefaultsMigrated: true,
     agentPermissionDefault: 'full-access',
     agentPermissionOverrides: {},

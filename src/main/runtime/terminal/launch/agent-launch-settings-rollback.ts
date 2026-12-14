@@ -41,7 +41,8 @@ export function agentLaunchSettingsRollbackUpdates(
     'agentDefaultArgs',
     'agentLaunchChoices',
     'agentPermissionOverrides',
-    'agentDefaultEnv'
+    'agentDefaultEnv',
+    'agentEndpoints'
   ] as const
   const changed = new Set(fields.flatMap((field) => Object.keys(updates[field] ?? {})))
   for (const field of fields) {

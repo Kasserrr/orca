@@ -3,7 +3,6 @@ import { migrateAgentPermissionChoice } from '../../../../shared/agent-launch/pe
 import { normalizeDefaultTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import { usableAgentPickerDefaultSettings } from '../../../../shared/agent-launch/picker/agent-launch-picker-defaults'
 import { lastVerifiedRuntimeStatus } from '../../../../shared/remote-runtime/host-status/runtime-host-status'
-import { AGENT_SESSION_PERMISSION_OWN_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/options/permissions/agent-session-permission-modes-capability'
 import type {
   AgentLaunchSettings,
   AgentLaunchSettingsMutation,
@@ -11,13 +10,14 @@ import type {
 } from '../../../../shared/agent-launch/choices/agent-launch-settings'
 import {
   AGENT_LAUNCH_AUTO_PERMISSIONS_CAPABILITY,
-  AGENT_LAUNCH_NATIVE_CHAT_PERMISSIONS_CAPABILITY,
+  AGENT_LAUNCH_CHOICES_CAPABILITY,
+  AGENT_LAUNCH_ENDPOINT_CAPABILITY,
   AGENT_LAUNCH_PERMISSION_CHOICE_CAPABILITY,
-  AGENT_LAUNCH_SETTINGS_CAPABILITY,
-  AGENT_LAUNCH_CHOICES_CAPABILITY
+  AGENT_LAUNCH_SETTINGS_CAPABILITY
 } from '../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import { hostSupportsNativeChatPermissions } from './agent-launch-settings-capability'
 
 export type AgentLaunchSettingsOwner = {
   environmentId: string
@@ -161,6 +161,17 @@ export function hostAgentLaunchSettingsSource(
     defaultTuiAgent: normalizeDefaultTuiAgent(snapshot.defaultTuiAgent),
     disabledTuiAgents: snapshot.disabledTuiAgents,
     agentCmdOverrides: snapshot.agentCmdOverrides,
+    // A read has no key; the URL and names still let a client plan the launch environment.
+    ...(snapshot.agentEndpoints
+      ? {
+          agentEndpoints: Object.fromEntries(
+            Object.entries(snapshot.agentEndpoints).map(([agent, { hasApiKey: _key, ...rest }]) => [
+              agent,
+              rest
+            ])
+          )
+        }
+      : {}),
     ...migrateAgentPermissionChoice(
       {
         agentDefaultArgs: choices?.userArgs ?? permission?.userArgs ?? snapshot.agentDefaultArgs,
@@ -262,6 +273,15 @@ export async function mutateHostAgentLaunchSettings(
     throw new Error('agent_launch_permission_choice_unsupported')
   }
   if (
+    mutation.type === 'endpoint' &&
+    !(await runtimeEnvironmentSupportsCapability(
+      owner.environmentId,
+      AGENT_LAUNCH_ENDPOINT_CAPABILITY
+    ))
+  ) {
+    throw new Error('agent_launch_endpoint_unsupported')
+  }
+  if (
     mutation.type === 'launch-choices' &&
     !(await runtimeEnvironmentSupportsCapability(
       owner.environmentId,
@@ -285,31 +305,4 @@ export async function mutateHostAgentLaunchSettings(
     settingsListeners.forEach((listener) => listener(owner, mutation))
   }
   return result.settings
-}
-
-export function hostSupportsAutoPermissions(owner: AgentLaunchSettingsOwner): Promise<boolean> {
-  return runtimeEnvironmentSupportsCapability(
-    owner.environmentId,
-    AGENT_LAUNCH_AUTO_PERMISSIONS_CAPABILITY
-  )
-}
-
-export function hostSupportsNativeChatPermissions(
-  owner: AgentLaunchSettingsOwner
-): Promise<boolean> {
-  return runtimeEnvironmentSupportsCapability(
-    owner.environmentId,
-    AGENT_LAUNCH_NATIVE_CHAT_PERMISSIONS_CAPABILITY
-  )
-}
-
-export function hostSupportsOwnChatPermissions(owner: AgentLaunchSettingsOwner): Promise<boolean> {
-  return runtimeEnvironmentSupportsCapability(
-    owner.environmentId,
-    AGENT_SESSION_PERMISSION_OWN_RUNTIME_CAPABILITY
-  )
-}
-
-export function hostSupportsLaunchChoices(owner: AgentLaunchSettingsOwner): Promise<boolean> {
-  return runtimeEnvironmentSupportsCapability(owner.environmentId, AGENT_LAUNCH_CHOICES_CAPABILITY)
 }

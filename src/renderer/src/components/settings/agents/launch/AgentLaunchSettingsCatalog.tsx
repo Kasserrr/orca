@@ -59,6 +59,7 @@ import { DefaultAgentSetting } from '@/components/settings/agents/launch/Default
 import { AgentDetectionCatalog } from '@/components/settings/agents/launch/AgentDetectionCatalog'
 import type { AgentCatalogRowProps } from '@/components/settings/agents/launch/AgentCatalogRow'
 import { HostAgentEnvironmentEditor } from '@/components/settings/agents/launch/HostAgentEnvironmentEditor'
+import { agentEndpointRowProps } from '@/components/settings/agents/launch/agent-endpoint-row-props'
 import { buildCodexSessionSourceHomeControl } from '@/components/agent/launch-settings/codex-session-source-home-control'
 import { buildAgentOpensAs } from '@/lib/agent-session/launch/native-chat-provider-choice'
 import {
@@ -87,6 +88,7 @@ export function AgentLaunchSettingsCatalog({
   choicesSupported = true,
   nativeChatPermissionsSupported = false,
   chatOwnSupported = false,
+  endpointsSupported = false,
   local
 }: {
   settings: AgentLaunchSettings
@@ -99,6 +101,8 @@ export function AgentLaunchSettingsCatalog({
   choicesSupported?: boolean
   nativeChatPermissionsSupported?: boolean
   chatOwnSupported?: boolean
+  /** The host accepts the `endpoint` mutation; older hosts reject it. */
+  endpointsSupported?: boolean
   local?: {
     settings: GlobalSettings
     saveEnvironment: (agent: TuiAgent, value: Record<string, string>) => Promise<void>
@@ -287,6 +291,9 @@ export function AgentLaunchSettingsCatalog({
         ? saveUserArgs(agent.id, agent.label, value)
         : mutate({ type: 'arguments', agent: agent.id, value }),
     onSaveEnv: (value) => local?.saveEnvironment(agent.id, value),
+    ...(local || endpointsSupported
+      ? agentEndpointRowProps(settings, agent.id, agent.label, mutate)
+      : {}),
     ...(!local
       ? {
           environmentNames: settings.environmentNames[agent.id] ?? [],

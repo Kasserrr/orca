@@ -79,6 +79,9 @@ export class RuntimeClientSettingsController {
     const settings = this.store.getSettings()
     // Older clients read permission from composed argument text, before a stored choice existed.
     const launchProfile = composeAgentLaunchProfile(settings, process.platform)
+    const artifactsSharingBlocked = isTeamFeatureBlocked(
+      ORCA_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
+    )
     return {
       // Withheld without a service: clients treat absence as "ask the host", which names the real cause.
       ...projectHostOwnedSettings(settings, [
@@ -94,6 +97,7 @@ export class RuntimeClientSettingsController {
       agentCmdOverrides: settings.agentCmdOverrides ?? {},
       agentDefaultArgs: launchProfile.agentDefaultArgs,
       agentDefaultEnv: launchProfile.agentDefaultEnv,
+      agentEndpoints: settings.agentEndpoints ?? {},
       agentStatusHooksEnabled: settings.agentStatusHooksEnabled !== false,
       claudeSubagentNavigationEnabled: settings.claudeSubagentNavigationEnabled !== false,
       // Mobile honors this Copy option; absence from older hosts means on (#19770).
@@ -137,11 +141,7 @@ export class RuntimeClientSettingsController {
       ),
       ...(this.sharingServices?.artifacts() === false
         ? {}
-        : {
-            artifactSharingBlockedByTeam: isTeamFeatureBlocked(
-              ORCA_CLOUD_TEAM_POLICY_FLAGS.artifactSharing
-            )
-          }),
+        : { artifactSharingBlockedByTeam: artifactsSharingBlocked }),
       worktreeVisibilityDefaults: settings.worktreeVisibilityDefaults ?? { external: 'hide' },
       workspaceCleanupPolicy: settings.workspaceCleanupPolicy ?? getDefaultWorkspaceCleanupRules(),
       machineName: settings.machineName ?? '',

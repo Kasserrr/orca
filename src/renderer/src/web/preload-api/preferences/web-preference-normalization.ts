@@ -19,6 +19,7 @@ import {
   normalizeTuiAgentArgsRecord,
   normalizeTuiAgentEnvRecord
 } from '../../../../../shared/agent-launch/choices/tui-agent-launch-defaults'
+import { normalizeAgentEndpointRecord } from '../../../../../shared/agent-launch/endpoint/agent-endpoint-config'
 import {
   YOLO_TUI_AGENT_ARGS,
   YOLO_TUI_AGENT_ENV
@@ -174,6 +175,7 @@ export function mergeSettings(
         }
       : {}),
     agentDefaultEnv: normalizeTuiAgentEnvRecord(updates.agentDefaultEnv ?? base.agentDefaultEnv),
+    agentEndpoints: normalizeAgentEndpointRecord(updates.agentEndpoints ?? base.agentEndpoints),
     voice: {
       ...(base.voice ?? defaults.voice),
       ...updates.voice

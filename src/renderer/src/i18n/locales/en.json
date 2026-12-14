@@ -1707,7 +1707,27 @@
       "reasoningEffort": "Reasoning effort",
       "search": {
         "duration": "duration"
-      }
+      },
+      "endpointTitle": "Custom endpoint & API key",
+      "endpointHint": "Point {{agent}} at a proxy, gateway or compatible service. A port alone targets http://127.0.0.1.",
+      "endpointPreview": "Launches get {{url}}",
+      "endpointUrl": "{{agent}} endpoint URL",
+      "endpointUrlInvalid": "Enter an http:// or https:// URL, such as https://api.example.com/v1.",
+      "endpointPort": "Port for {{agent}}",
+      "endpointPortPlaceholder": "Port",
+      "endpointPortInvalid": "A port is a whole number from 1 to 65535.",
+      "endpointApiKey": "API key for {{agent}}",
+      "endpointApiKeySaved": "Saved key · enter to replace",
+      "endpointApiKeyNew": "API key",
+      "endpointApiKeyRemove": "Remove key",
+      "endpointApiKeyNeedsName": "Name the variable this key is sent in before saving it.",
+      "endpointNames": "Variable names",
+      "endpointUrlVar": "Endpoint variable",
+      "endpointKeyVar": "API key variable",
+      "endpointNameInvalid": "Use letters, digits and underscores, starting with a letter or underscore.",
+      "endpointNamesHint": "Clear a name to fall back to this agent’s default. Change it for any gateway that reads another variable.",
+      "endpointConflicts": "Environment sets {{names}} too, which wins over this endpoint.",
+      "endpointUrlNeedsName": "Name the variable this endpoint is sent in before saving it."
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "symlink",

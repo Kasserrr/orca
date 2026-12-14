@@ -12,12 +12,15 @@ import { AgentLaunchSettingsLoading } from './AgentLaunchSettingsLoading'
 import {
   mutateHostAgentLaunchSettings,
   readHostAgentLaunchSettings,
+  type AgentLaunchSettingsOwner
+} from '../../../../runtime/agent-launch-settings/agent-launch-settings-transport'
+import {
+  hostSupportsAgentEndpoints,
   hostSupportsAutoPermissions,
   hostSupportsLaunchChoices,
   hostSupportsNativeChatPermissions,
-  hostSupportsOwnChatPermissions,
-  type AgentLaunchSettingsOwner
-} from '../../../../runtime/agent-launch-settings/agent-launch-settings-transport'
+  hostSupportsOwnChatPermissions
+} from '../../../../runtime/agent-launch-settings/agent-launch-settings-capability'
 import { Button } from '../../../ui/button'
 import {
   useAgentPermissionOverrideNotice,
@@ -34,6 +37,7 @@ type ReadState =
       choicesSupported: boolean
       nativeChatPermissionsSupported: boolean
       chatOwnSupported: boolean
+      endpointsSupported: boolean
     }
 
 export function HostAgentLaunchSettings({
@@ -75,13 +79,15 @@ export function HostAgentLaunchSettings({
         autoSupported,
         nativeChatPermissionsSupported,
         chatOwnSupported,
-        choicesSupported
+        choicesSupported,
+        endpointsSupported
       ] = await Promise.all([
         readHostAgentLaunchSettings(owner, controller.signal),
         hostSupportsAutoPermissions(owner),
         hostSupportsNativeChatPermissions(owner),
         hostSupportsOwnChatPermissions(owner),
-        hostSupportsLaunchChoices(owner)
+        hostSupportsLaunchChoices(owner),
+        hostSupportsAgentEndpoints(owner)
       ])
       if (!controller.signal.aborted) {
         setRead(
@@ -92,7 +98,8 @@ export function HostAgentLaunchSettings({
                 autoSupported,
                 choicesSupported,
                 nativeChatPermissionsSupported,
-                chatOwnSupported
+                chatOwnSupported,
+                endpointsSupported
               }
             : { kind: 'unsupported' }
         )
@@ -194,6 +201,7 @@ export function HostAgentLaunchSettings({
           choicesSupported={read.choicesSupported}
           nativeChatPermissionsSupported={read.nativeChatPermissionsSupported}
           chatOwnSupported={read.chatOwnSupported}
+          endpointsSupported={read.endpointsSupported}
           refreshSettings={() => void refresh()}
         />
       </fieldset>

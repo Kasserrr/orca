@@ -6,6 +6,12 @@ import { agentLaunchChoiceUpdates } from './agent-launch-choice-updates'
 import { projectAgentLaunchProfile } from './agent-launch-profile'
 import type { AgentLaunchChoices, AgentChoicePatch } from './agent-launch-choices'
 import { agentEnvironmentMutationUpdates, choiceUpdate } from './agent-launch-environment-updates'
+import {
+  agentEndpointMutationUpdates,
+  projectAgentEndpoints,
+  type AgentEndpointMutation
+} from './agent-launch-endpoint-updates'
+import type { AgentEndpointProjection } from '../endpoint/agent-endpoint-config'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import type { TuiAgent } from '../catalog/tui-agent'
 import { buildDefaultAgentSettingsUpdate } from './default-agent-settings'
@@ -51,6 +57,7 @@ export type AgentLaunchSettingsSource = Partial<
     | 'agentLaunchChoices'
     | 'agentDefaultArgs'
     | 'agentDefaultEnv'
+    | 'agentEndpoints'
     | 'agentPermissionDefault'
     | 'agentPermissionOverrides'
     | 'nativeChatPermissionMode'
@@ -65,6 +72,10 @@ export type AgentLaunchSettings = {
   agentCmdOverrides: NonNullable<GlobalSettings['agentCmdOverrides']>
   agentDefaultArgs: NonNullable<GlobalSettings['agentDefaultArgs']>
   environmentNames: Partial<Record<TuiAgent, string[]>>
+  /** Custom endpoints; the API key itself stays host-side as `hasApiKey`. */
+  agentEndpoints?: Partial<Record<TuiAgent, AgentEndpointProjection>>
+  /** Names the user wrote into Environment, which win over the generated endpoint variables. */
+  rawEnvironmentNames: Partial<Record<TuiAgent, string[]>>
   permissionMode: Exclude<AgentPermissionMode, 'auto'>
   autoPermissionMode?: true
   /** With Auto on: the combined mode of agents Auto doesn't cover. Absent from older hosts. */
@@ -107,6 +118,7 @@ export type AgentLaunchSettingsMutation =
   | { type: 'launch-choices'; agent: TuiAgent; patch?: AgentChoicePatch; userArgs?: string }
   | { type: 'environment-set'; agent: TuiAgent; name: string; value: string }
   | { type: 'environment-remove'; agent: TuiAgent; name: string }
+  | AgentEndpointMutation
 
 export function projectAgentLaunchSettings(
   settings: AgentLaunchSettingsSource,
@@ -122,6 +134,7 @@ export function projectAgentLaunchSettings(
     })
   )
   const composed = composeAgentLaunchProfile(settings, hostPlatform)
+  const endpointAgents = Object.keys(settings.agentEndpoints ?? {}).filter(isTuiAgent)
   const permissionMode = resolveAgentPermissionModeSummary(composed)
   return {
     defaultTuiAgent: settings.defaultTuiAgent ?? null,
@@ -129,6 +142,13 @@ export function projectAgentLaunchSettings(
     disabledTuiAgents: normalizeDisabledTuiAgents(settings.disabledTuiAgents),
     agentCmdOverrides: { ...settings.agentCmdOverrides },
     agentDefaultArgs: normalizeTuiAgentArgsRecord(composed.agentDefaultArgs),
+    ...(endpointAgents.length ? { agentEndpoints: projectAgentEndpoints(settings) } : {}),
+    rawEnvironmentNames: Object.fromEntries(
+      Object.entries(settings.agentDefaultEnv ?? {}).map(([agent, env]) => [
+        agent,
+        Object.keys(env ?? {}).sort()
+      ])
+    ),
     environmentNames: Object.fromEntries(
       Object.entries(composed.agentDefaultEnv).map(([agent, env]) => [
         agent,
@@ -289,5 +309,7 @@ export function agentLaunchSettingsMutationUpdates(
     case 'environment-set':
     case 'environment-remove':
       return agentEnvironmentMutationUpdates(settings, mutation, platform)
+    case 'endpoint':
+      return agentEndpointMutationUpdates(settings, mutation)
   }
 }

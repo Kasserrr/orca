@@ -46,6 +46,19 @@ const Name = lazyZodSchema(() =>
     .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, 'Invalid variable name')
 )
 
+const EnvName = lazyZodSchema(() =>
+  z
+    .string()
+    .max(128)
+    .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, 'Invalid variable name')
+)
+const EndpointUrl = lazyZodSchema(() =>
+  z
+    .string()
+    .max(2048)
+    .refine((value) => !value.includes('\0'), 'Invalid URL')
+)
+
 export const AgentLaunchSettingsMutation = lazyZodSchema(() =>
   z.discriminatedUnion('type', [
     z
@@ -99,6 +112,28 @@ export const AgentLaunchSettingsMutation = lazyZodSchema(() =>
     z
       .object({ type: z.literal('environment-set'), agent: Agent, name: Name, value: Value })
       .strict(),
-    z.object({ type: z.literal('environment-remove'), agent: Agent, name: Name }).strict()
+    z.object({ type: z.literal('environment-remove'), agent: Agent, name: Name }).strict(),
+    // Older hosts reject an unknown mutation type; clients gate it on settings.agent-launch.endpoint.v1.
+    z
+      .object({
+        type: z.literal('endpoint'),
+        agent: Agent,
+        baseUrl: EndpointUrl.nullable().optional(),
+        port: z.number().int().min(1).max(65535).nullable().optional(),
+        endpointEnvVar: EnvName.nullable().optional(),
+        apiKeyEnvVar: EnvName.nullable().optional(),
+        apiKey: Value.optional(),
+        clearApiKey: z.literal(true).optional()
+      })
+      .strict()
+      .refine(
+        (value) =>
+          value.baseUrl !== undefined ||
+          value.port !== undefined ||
+          value.endpointEnvVar !== undefined ||
+          value.apiKeyEnvVar !== undefined ||
+          value.apiKey !== undefined ||
+          value.clearApiKey !== undefined
+      )
   ])
 )

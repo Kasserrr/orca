@@ -23,6 +23,10 @@ import {
 } from '../startup/tui-agent-startup-shell'
 import type { TuiAgent } from '../catalog/tui-agent'
 import { resolveLocalWindowsAgentStartupShell } from '../../shell/launch/windows-terminal-shell'
+import {
+  agentEndpointEnvEntries,
+  normalizeAgentEndpointRecord
+} from '../endpoint/agent-endpoint-config'
 
 const UNSUPPORTED_TUI_AGENT_ARGS: Partial<Record<TuiAgent, readonly string[]>> = {
   opencode: ['--dangerously-skip-permissions'],
@@ -35,6 +39,7 @@ export type AgentLaunchProfileSettings = Partial<
     GlobalSettings,
     | 'agentDefaultArgs'
     | 'agentDefaultEnv'
+    | 'agentEndpoints'
     | 'agentLaunchChoices'
     | 'agentPermissionDefault'
     | 'agentPermissionOverrides'
@@ -159,6 +164,9 @@ export function sanitizeAgentLaunchProfileUpdates(
     target.agentDefaultEnv = normalizeTuiAgentEnvRecord(updates.agentDefaultEnv)
     target.agentYoloDefaultsMigrated = true
   }
+  if ('agentEndpoints' in updates) {
+    target.agentEndpoints = normalizeAgentEndpointRecord(updates.agentEndpoints)
+  }
   if ('agentLaunchChoices' in updates) {
     target.agentLaunchChoices = normalizeAgentLaunchChoices(updates.agentLaunchChoices)
   }
@@ -231,7 +239,8 @@ export function resolvedTuiAgentArgsBypassPermissions(
   return tuiAgentArgsBypassPermissions(agent, resolveTuiAgentLaunchArgs(agent, settings), shell)
 }
 
-/** The env a terminal launch of this agent gets; the user's own entries win over Orca's. */
+/** The env a terminal launch of this agent gets: Orca's defaults, then the custom endpoint, then the
+ *  user's own entries, which win over both (case-insensitively on Windows). */
 export function resolveTuiAgentLaunchEnv(
   agent: string,
   settings: AgentLaunchProfileSettings | null | undefined,
@@ -247,17 +256,24 @@ export function resolveTuiAgentLaunchEnv(
             typeof entry[1] === 'string' && (visitBaseEntry?.(entry[0], entry[1]) ?? true)
         )
       : undefined
+  const endpoint = agentEndpointEnvEntries(
+    agent,
+    isTuiAgent(agent) ? settings?.agentEndpoints?.[agent] : undefined,
+    (name) => own?.some(([key]) => permissionEnvNameMatches(key, name, platform)),
+    visitBaseEntry
+  )
   if (!hasTypedAgentPermission(settings) || !isTuiAgent(agent)) {
     const entries = own ?? Object.entries(getTuiAgentDefaultEnv(agent))
     if (!own) {
       entries.forEach(([name, value]) => visitBaseEntry?.(name, value))
     }
-    return Object.fromEntries(entries)
+    const names = new Set(endpoint.map(([name]) => name))
+    return Object.fromEntries([...endpoint, ...entries.filter(([name]) => !names.has(name))])
   }
   const added = Object.entries(
     agentPermissionEnv(agent, resolveAgentPermission(agent, settings).choice)
   ).filter(([name]) => !own?.some(([key]) => permissionEnvNameMatches(key, name, platform)))
-  return Object.fromEntries(added.length ? [...added, ...(own ?? [])] : (own ?? []))
+  return Object.fromEntries([...endpoint, ...added, ...(own ?? [])])
 }
 
 /** Publish composed args/env for older clients that infer permission from text; explicit keys prevent fallback to their built-in defaults. */
@@ -266,9 +282,15 @@ export function composeAgentLaunchProfile(
   platform: NodeJS.Platform | null | undefined = agentPermissionHostPlatform()
 ): Required<Pick<AgentLaunchProfileSettings, 'agentDefaultArgs' | 'agentDefaultEnv'>> {
   if (!hasTypedAgentPermission(settings) && settings.agentLaunchChoices === undefined) {
+    const agents = new Set([
+      ...Object.keys(settings.agentDefaultEnv ?? {}),
+      ...Object.keys(settings.agentEndpoints ?? {})
+    ])
     return {
       agentDefaultArgs: { ...settings.agentDefaultArgs },
-      agentDefaultEnv: { ...settings.agentDefaultEnv }
+      agentDefaultEnv: Object.fromEntries(
+        [...agents].map((agent) => [agent, resolveTuiAgentLaunchEnv(agent, settings, platform)])
+      )
     }
   }
   const argAgents = new Set([
@@ -278,6 +300,7 @@ export function composeAgentLaunchProfile(
   ])
   const envAgents = new Set([
     ...Object.keys(settings.agentDefaultEnv ?? {}),
+    ...Object.keys(settings.agentEndpoints ?? {}).filter(isTuiAgent),
     ...PERMISSION_CHOICE_AGENTS.filter(
       (agent) => Object.keys(agentPermissionEnv(agent, 'full-access')).length > 0
     )
