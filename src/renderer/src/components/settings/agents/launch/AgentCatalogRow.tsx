@@ -330,6 +330,7 @@ export function AgentCatalogRow({
                   { agent: label }
                 )}
               </p>
+              {endpointEditor ? <div className="mt-3">{endpointEditor}</div> : null}
             </div>
           )}
           {isDetected && (

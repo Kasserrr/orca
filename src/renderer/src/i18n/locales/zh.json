@@ -667,6 +667,8 @@
       "endpointPort": "{{agent}} 端口",
       "endpointPortPlaceholder": "端口",
       "endpointPortInvalid": "端口是 1 到 65535 的整数。",
+      "endpointModel": "{{agent}} 模型",
+      "endpointModelPlaceholder": "模型名（可选）",
       "endpointApiKey": "{{agent}} API Key",
       "endpointApiKeySaved": "已保存的 Key · 输入以替换",
       "endpointApiKeyNew": "API Key",

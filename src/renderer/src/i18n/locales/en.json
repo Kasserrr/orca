@@ -1716,6 +1716,8 @@
       "endpointPort": "Port for {{agent}}",
       "endpointPortPlaceholder": "Port",
       "endpointPortInvalid": "A port is a whole number from 1 to 65535.",
+      "endpointModel": "Model for {{agent}}",
+      "endpointModelPlaceholder": "Model (optional)",
       "endpointApiKey": "API key for {{agent}}",
       "endpointApiKeySaved": "Saved key · enter to replace",
       "endpointApiKeyNew": "API key",

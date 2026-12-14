@@ -13,6 +13,11 @@ import {
 } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import { DSH_TRANSCRIPT_IMPORT } from './dsh-transcript-import'
 import { readDshConfiguredModel, resolveDshHomeForEnv } from './dsh-configured-model'
+import {
+  buildDshCustomEndpointPatchRows,
+  dshCustomEndpointConfiguredModel,
+  prepareDshCustomEndpointPatchArgs
+} from './dsh-custom-endpoint-patch'
 
 // Chats and terminals share DSH's session store under `$DSH_HOME/sessions`; `--resume` reopens by id.
 const DSH_SESSION_HISTORY: StructuredAgentSessionHistory = {
@@ -59,13 +64,18 @@ function dshInstallDirectories(input: {
 }
 
 /** Redirects a listing session's persistence to Orca's temp folder so user history stays untouched. */
-async function dshListingSessionFolderArgs(folder: string, args: string[]): Promise<string[]> {
+async function dshListingSessionFolderArgs(
+  folder: string,
+  args: string[],
+  env?: Readonly<Record<string, string>>
+): Promise<string[]> {
   const sessionsRoot = join(folder, 'sessions')
   await mkdir(sessionsRoot, { recursive: true, mode: 0o700 })
   const patchPath = join(folder, 'listing-persistence.patch.json')
   const patch = JSON.stringify([
     { id: 'session-persistence-jsonl', config: { root: sessionsRoot } },
-    { id: 'session-query-sqlite', disabled: true }
+    { id: 'session-query-sqlite', disabled: true },
+    ...(env ? buildDshCustomEndpointPatchRows(env) : [])
   ])
   await writeFile(patchPath, patch, { mode: 0o600 })
   return [...args, '--patch', patchPath]
@@ -114,7 +124,10 @@ export const DSH_LAUNCH_SPEC: AcpLaunchSpec = {
   account: directoryAccountBinding('DSH_HOME', (homePath) => join(homePath, '.dsh')),
   installDirectories: dshInstallDirectories,
   minimumVersions: ['0.2.0'],
-  configuredModel: (env) => readDshConfiguredModel(env),
+  configuredModel: async (env) =>
+    dshCustomEndpointConfiguredModel(env) ?? (await readDshConfiguredModel(env)),
+  prepareSessionStore: ({ sessionId, dataDirectory, env }) =>
+    prepareDshCustomEndpointPatchArgs({ sessionId, dataDirectory, env }),
   modelDiscovery: {
     kind: 'session',
     listingNamesConfiguredModel: false,

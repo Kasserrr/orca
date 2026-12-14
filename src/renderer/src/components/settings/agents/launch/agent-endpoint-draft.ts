@@ -11,6 +11,7 @@ import {
 export type AgentEndpointDraft = {
   baseUrl: string
   port: string
+  model: string
   endpointEnvVar: string
   apiKeyEnvVar: string
 }
@@ -23,6 +24,7 @@ export function agentEndpointDraftFrom(
   return {
     baseUrl: endpoint?.baseUrl ?? '',
     port: endpoint?.port === undefined ? '' : String(endpoint.port),
+    model: endpoint?.model ?? '',
     endpointEnvVar: endpoint?.endpointEnvVar ?? '',
     apiKeyEnvVar: endpoint?.apiKeyEnvVar ?? ''
   }
@@ -62,9 +64,18 @@ export function agentEndpointDraftPatch(
 ): AgentEndpointPatch {
   const patch: AgentEndpointPatch = {}
   const saved = agentEndpointDraftFrom(endpoint)
-  if (draft.baseUrl !== saved.baseUrl || draft.port !== saved.port) {
+  const urlChanged = draft.baseUrl !== saved.baseUrl
+  const portChanged = draft.port !== saved.port
+  if (urlChanged) {
     patch.baseUrl = draft.baseUrl.trim() || null
+  }
+  if (portChanged) {
     patch.port = parseAgentEndpointPort(draft.port) ?? null
+  } else if (urlChanged && draft.port.trim()) {
+    patch.port = parseAgentEndpointPort(draft.port) ?? null
+  }
+  if (draft.model !== saved.model) {
+    patch.model = draft.model.trim() || null
   }
   for (const field of ['endpointEnvVar', 'apiKeyEnvVar'] as const) {
     if (draft[field] !== saved[field]) {

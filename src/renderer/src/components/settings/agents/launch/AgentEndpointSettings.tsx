@@ -94,6 +94,14 @@ export function AgentEndpointSettings({
           variant="code"
           className="h-7 w-18"
         />
+        <Input
+          {...field('model')}
+          placeholder={t('settings.agents.endpointModelPlaceholder', 'Model (optional)')}
+          aria-label={t('settings.agents.endpointModel', 'Model for {{agent}}', { agent: label })}
+          onKeyDown={onKeyDown}
+          variant="code"
+          className="h-7 min-w-36 flex-1"
+        />
         <Button type="button" size="xs" disabled={!dirty || pending} onClick={save}>
           {t('settings.agents.save', 'Save')}
         </Button>

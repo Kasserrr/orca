@@ -6,6 +6,7 @@ export type AgentEndpointProtocol = 'anthropic' | 'openai' | 'gemini' | 'other'
 export type AgentEndpointPreset = {
   endpointEnvVar: string
   apiKeyEnvVar: string
+  modelEnvVar?: string
   protocol: AgentEndpointProtocol
 }
 
@@ -17,14 +18,15 @@ const PROTO: Record<ProtocolCode, AgentEndpointProtocol> = {
   x: 'other'
 }
 
-const p = (prefix: string, code: ProtocolCode): AgentEndpointPreset => ({
+const p = (prefix: string, code: ProtocolCode, modelEnvVar?: string): AgentEndpointPreset => ({
   endpointEnvVar: `${prefix}_BASE_URL`,
   apiKeyEnvVar: `${prefix}_API_KEY`,
+  ...(modelEnvVar ? { modelEnvVar } : {}),
   protocol: PROTO[code]
 })
 
-const ANTHROPIC = p('ANTHROPIC', 'a')
-const OPENAI = p('OPENAI', 'o')
+const ANTHROPIC = p('ANTHROPIC', 'a', 'ANTHROPIC_MODEL')
+const OPENAI = p('OPENAI', 'o', 'OPENAI_MODEL')
 const OPENCODE = p('OPENCODE', 'x')
 const QODER = p('QODER', 'x')
 
@@ -34,10 +36,11 @@ export const AGENT_ENDPOINT_PRESETS: Partial<Record<TuiAgent, AgentEndpointPrese
   'claude-agent-teams': ANTHROPIC,
   openclaude: ANTHROPIC,
   codex: OPENAI,
-  dsh: p('DEEPSEEK', 'o'),
+  dsh: p('DEEPSEEK', 'o', 'DEEPSEEK_MODEL'),
   gemini: {
     endpointEnvVar: 'GOOGLE_GEMINI_BASE_URL',
     apiKeyEnvVar: 'GEMINI_API_KEY',
+    modelEnvVar: 'GEMINI_MODEL',
     protocol: 'gemini'
   },
   opencode: OPENCODE,

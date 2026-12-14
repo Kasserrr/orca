@@ -8,6 +8,8 @@ export type AgentEndpointConfig = {
   baseUrl?: string
   /** Explicit port, applied over anything `baseUrl` carried. */
   port?: number
+  /** Optional model ID for the custom endpoint (e.g. deepseek-v4.1-flash). */
+  model?: string
   /** Overrides the agent's preset endpoint variable name. */
   endpointEnvVar?: string
   /** Overrides the agent's preset API key variable name. */
@@ -21,6 +23,7 @@ export type AgentEndpointProjection = {
   /** The URL the launch injects, port applied. */
   baseUrl?: string
   port?: number
+  model?: string
   endpointEnvVar?: string
   apiKeyEnvVar?: string
   hasApiKey: boolean
@@ -29,6 +32,7 @@ export type AgentEndpointProjection = {
 export type AgentEndpointPatch = Partial<{
   baseUrl: string | null
   port: number | null
+  model: string | null
   endpointEnvVar: string | null
   apiKeyEnvVar: string | null
   apiKey: string
@@ -145,11 +149,14 @@ export function agentEndpointEnvVars(
     return {}
   }
   const names = resolveAgentEndpointEnvNames(agent, config)
+  const modelEnvVar = agentEndpointPreset(agent)?.modelEnvVar
   const url = composeAgentEndpointUrl(config.baseUrl, config.port)
   const key = config.apiKey
+  const model = config.model
   return {
     ...(names.endpointEnvVar && url ? { [names.endpointEnvVar]: url } : {}),
-    ...(names.apiKeyEnvVar && key ? { [names.apiKeyEnvVar]: key } : {})
+    ...(names.apiKeyEnvVar && key ? { [names.apiKeyEnvVar]: key } : {}),
+    ...(modelEnvVar && model ? { [modelEnvVar]: model } : {})
   }
 }
 
@@ -176,6 +183,7 @@ export function projectAgentEndpoint(
   return {
     ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
     ...(config.port === undefined ? {} : { port: config.port }),
+    ...(config.model ? { model: config.model } : {}),
     ...names,
     hasApiKey: Boolean(config.apiKey)
   }
@@ -185,6 +193,7 @@ export function isAgentEndpointConfigEmpty(config: AgentEndpointConfig): boolean
   return (
     config.baseUrl === undefined &&
     config.port === undefined &&
+    config.model === undefined &&
     config.endpointEnvVar === undefined &&
     config.apiKeyEnvVar === undefined &&
     config.apiKey === undefined
@@ -248,6 +257,17 @@ export function applyAgentEndpointPatch(
     }
     next[field] = name
   }
+  if (patch.model !== undefined) {
+    const model = patch.model === null ? '' : patch.model.trim()
+    if (model.includes('\0') || model.length > 256) {
+      throw new Error('invalid_endpoint_model')
+    }
+    if (model) {
+      next.model = model
+    } else {
+      delete next.model
+    }
+  }
   if (patch.apiKey !== undefined) {
     const key = patch.apiKey.trim()
     if (key.includes('\0') || key.length > MAX_API_KEY_LENGTH) {
@@ -294,6 +314,7 @@ function normalizeOne(raw: Record<string, unknown>): AgentEndpointConfig | undef
     const config = applyAgentEndpointPatch(undefined, {
       ...(typeof raw.baseUrl === 'string' ? { baseUrl: raw.baseUrl } : {}),
       ...(typeof raw.port === 'number' ? { port: raw.port } : {}),
+      ...(typeof raw.model === 'string' ? { model: raw.model } : {}),
       ...(typeof raw.endpointEnvVar === 'string' ? { endpointEnvVar: raw.endpointEnvVar } : {}),
       ...(typeof raw.apiKeyEnvVar === 'string' ? { apiKeyEnvVar: raw.apiKeyEnvVar } : {}),
       ...(typeof raw.apiKey === 'string' ? { apiKey: raw.apiKey } : {})

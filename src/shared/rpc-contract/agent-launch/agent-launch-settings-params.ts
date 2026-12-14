@@ -120,6 +120,7 @@ export const AgentLaunchSettingsMutation = lazyZodSchema(() =>
         agent: Agent,
         baseUrl: EndpointUrl.nullable().optional(),
         port: z.number().int().min(1).max(65535).nullable().optional(),
+        model: ChoiceValue.nullable().optional(),
         endpointEnvVar: EnvName.nullable().optional(),
         apiKeyEnvVar: EnvName.nullable().optional(),
         apiKey: Value.optional(),
@@ -130,6 +131,7 @@ export const AgentLaunchSettingsMutation = lazyZodSchema(() =>
         (value) =>
           value.baseUrl !== undefined ||
           value.port !== undefined ||
+          value.model !== undefined ||
           value.endpointEnvVar !== undefined ||
           value.apiKeyEnvVar !== undefined ||
           value.apiKey !== undefined ||
